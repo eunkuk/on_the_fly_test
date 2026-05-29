@@ -46,6 +46,53 @@ void main() {
     expect(b.wiki, 'w');
     expect(b.createdAt, now);
     expect(b.updatedAt, now);
+    expect(b.history, isEmpty);
+  });
+
+  test('AppVersion JSON 왕복 + FeatureApp history 직렬화', () {
+    final t = DateTime.fromMillisecondsSinceEpoch(1700000000000);
+    final v = AppVersion(
+        html: '<v1>', wiki: 'w1', name: '메모', icon: '📝', savedAt: t);
+    final v2 = AppVersion.fromJson(jsonDecode(jsonEncode(v.toJson())));
+    expect(v2.html, '<v1>');
+    expect(v2.savedAt, t);
+    expect(v2.icon, '📝');
+
+    final app = FeatureApp(
+      id: '1',
+      name: 'a',
+      icon: '📝',
+      html: 'cur',
+      wiki: 'cw',
+      createdAt: t,
+      updatedAt: t,
+      history: [v],
+    );
+    final back = FeatureApp.fromJson(jsonDecode(jsonEncode(app.toJson())));
+    expect(back.history.length, 1);
+    expect(back.history.first.html, '<v1>');
+  });
+
+  test('pushVersion 이 상한을 넘으면 오래된 것 절단', () {
+    final t = DateTime.fromMillisecondsSinceEpoch(0);
+    final app = FeatureApp(
+      id: '1',
+      name: 'a',
+      icon: '📝',
+      html: 'h',
+      wiki: '',
+      createdAt: t,
+      updatedAt: t,
+    );
+    for (var i = 0; i < 25; i++) {
+      app.pushVersion(
+        AppVersion(html: 'v$i', wiki: '', name: 'a', icon: '📝', savedAt: t),
+        max: 20,
+      );
+    }
+    expect(app.history.length, 20);
+    expect(app.history.first.html, 'v24'); // 최신이 맨 앞
+    expect(app.history.last.html, 'v5'); // v0~v4 절단
   });
 
   test('create/load/update/delete + 인덱스 영속', () async {

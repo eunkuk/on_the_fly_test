@@ -13,6 +13,7 @@ import '../services/response_parser.dart';
 import '../widgets/busy_overlay.dart';
 import '../widgets/command_bar.dart';
 import '../widgets/plan_banner.dart';
+import 'version_history_screen.dart';
 import 'wiki_screen.dart';
 
 class AppViewScreen extends StatefulWidget {
@@ -37,7 +38,6 @@ class _AppViewScreenState extends State<AppViewScreen> {
   AppRepository get repo => widget.appRepo;
 
   late final WebViewController _web;
-  final List<(String html, String wiki)> _undo = <(String, String)>[];
 
   bool _busy = false;
   bool _webLoading = false;
@@ -121,7 +121,7 @@ class _AppViewScreenState extends State<AppViewScreen> {
           _snack('수정 응답에 HTML이 없습니다. 다시 시도해 주세요.');
           return;
         }
-        _undo.add((app.html, app.wiki));
+        app.pushVersion(app.snapshot()); // 편집 전 상태를 버전 히스토리에 보존
         app.html = parsed.html;
         if (parsed.wiki.trim().isNotEmpty) app.wiki = parsed.wiki.trim();
         // 이름/아이콘은 모델이 명시할 때만 갱신(편집에서는 선택).
@@ -147,16 +147,43 @@ class _AppViewScreenState extends State<AppViewScreen> {
   }
 
   Future<void> _undoLast() async {
-    if (_undo.isEmpty) {
-      _snack('되돌릴 변경이 없습니다.');
+    if (app.history.isEmpty) {
+      _snack('되돌릴 이전 버전이 없습니다.');
       return;
     }
-    final prev = _undo.removeLast();
-    app.html = prev.$1;
-    app.wiki = prev.$2;
+    // 직전 버전을 소비해 한 단계 되돌린다(영속·다단계).
+    final v = app.history.removeAt(0);
+    app.html = v.html;
+    app.wiki = v.wiki;
+    app.name = v.name;
+    app.icon = v.icon;
     await repo.update(app);
     _load();
-    _snack('직전 상태로 되돌렸습니다.');
+    if (!mounted) return;
+    _snack('직전 변경을 되돌렸습니다.');
+    setState(() {});
+  }
+
+  Future<void> _openVersions() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => VersionHistoryScreen(app: app, onRestore: _restore),
+      ),
+    );
+    if (mounted) setState(() {}); // 히스토리 변동(되돌리기 버튼 상태 등) 반영
+  }
+
+  Future<void> _restore(AppVersion v) async {
+    app.pushVersion(app.snapshot()); // 현재 상태도 보존(비파괴 복원)
+    app.html = v.html;
+    app.wiki = v.wiki;
+    app.name = v.name;
+    app.icon = v.icon;
+    await repo.update(app);
+    _load();
+    if (!mounted) return;
+    _snack('선택한 버전으로 복원했습니다.');
     setState(() {});
   }
 
@@ -198,8 +225,13 @@ class _AppViewScreenState extends State<AppViewScreen> {
         actions: [
           IconButton(
             tooltip: '되돌리기',
-            onPressed: _undo.isEmpty ? null : _undoLast,
+            onPressed: app.history.isEmpty ? null : _undoLast,
             icon: const Icon(Icons.undo),
+          ),
+          IconButton(
+            tooltip: '버전 기록',
+            onPressed: _openVersions,
+            icon: const Icon(Icons.history),
           ),
           IconButton(
             tooltip: '위키 보기',

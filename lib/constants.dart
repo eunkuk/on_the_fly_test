@@ -166,6 +166,9 @@ const String kKeyMigratedV2 = 'cfg.keyMigratedV2'; // 1회성 이전 완료 플�
 
 // 멀티앱 저장소.
 const int kSchemaVersion = 2;
+
+/// 앱별 버전 히스토리 보관 상한(오래된 것부터 절단).
+const int kMaxVersions = 20;
 const String kKeyAppsMigratedV2 =
     'apps.migratedV2'; // 레거시 단일 HTML(state.html) → 앱 1개 이전 플래그
 
