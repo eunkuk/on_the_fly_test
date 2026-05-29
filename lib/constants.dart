@@ -154,3 +154,8 @@ const String kKeyWiki = 'state.wiki';
 // 시큐어 마이그레이션 관련 키.
 const String kLegacyApiKeyPref = 'cfg.apiKey'; // 레거시 평문 키 위치(이전 대상)
 const String kKeyMigratedV2 = 'cfg.keyMigratedV2'; // 1회성 이전 완료 플래그
+
+// 멀티앱 저장소.
+const int kSchemaVersion = 2;
+const String kKeyAppsMigratedV2 =
+    'apps.migratedV2'; // 레거시 단일 HTML(state.html) → 앱 1개 이전 플래그
