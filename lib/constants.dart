@@ -159,3 +159,21 @@ const String kKeyMigratedV2 = 'cfg.keyMigratedV2'; // 1회성 이전 완료 플�
 const int kSchemaVersion = 2;
 const String kKeyAppsMigratedV2 =
     'apps.migratedV2'; // 레거시 단일 HTML(state.html) → 앱 1개 이전 플래그
+
+/// 앱 id 를 DNS 라벨 안전 슬러그로 변환(소문자 영숫자만).
+String slugify(String id) {
+  final s = id.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
+  return s.isEmpty ? '0' : s;
+}
+
+/// 앱별 고유 origin — 동일 origin 으로 로드해야 localStorage 가 격리·영속된다.
+/// 한 함수로 캡슐화해 스킴 교체를 쉽게 한다(origin 격리 게이트 참고).
+String originFor(String appId) => 'https://a${slugify(appId)}.localhost/';
+
+/// 본문이 비어 있을 때의 앱 폴백 문서.
+const String kSeedAppHtml =
+    r'''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">'''
+    r'''<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'''
+    r'''<title>빈 앱</title><style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",'''
+    r'''Roboto,"Noto Sans KR",sans-serif;margin:0;padding:24px;color:#3a3a3c;background:#f7f7f8}</style>'''
+    r'''</head><body><p>아직 내용이 없습니다. 하단 입력창에 명령을 입력해 이 앱을 만들어 보세요.</p></body></html>''';
