@@ -14,6 +14,7 @@ import '../services/section_engine.dart';
 import '../widgets/busy_overlay.dart';
 import '../widgets/command_bar.dart';
 import '../widgets/plan_banner.dart';
+import '../widgets/target_chips.dart';
 import 'version_history_screen.dart';
 import 'wiki_screen.dart';
 
@@ -44,6 +45,21 @@ class _AppViewScreenState extends State<AppViewScreen> {
   bool _webLoading = false;
   String? _planMessage;
   String? _planRequest;
+  String _editSel = 'auto'; // 칩 선택: 'auto'(추천) | 'full' | <section id>
+
+  /// 호출 전 편집 타깃 결정(호스트 권한). 'auto'면 routeEdit 추천.
+  ({String scope, String? target}) _resolveEdit(String request) {
+    final reg = parseRegistry(app.html);
+    if (!reg.ok || reg.ids.isEmpty) return (scope: 'full', target: null);
+    if (_editSel == 'auto') {
+      final r = routeEdit(request: request, registry: reg.ids);
+      return (scope: r.scope, target: r.target);
+    }
+    if (_editSel != 'full' && reg.sections.containsKey(_editSel)) {
+      return (scope: 'section', target: _editSel);
+    }
+    return (scope: 'full', target: null);
+  }
 
   @override
   void initState() {
@@ -131,9 +147,13 @@ class _AppViewScreenState extends State<AppViewScreen> {
     }
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
+    final edit = _resolveEdit(request);
     try {
       final raw = await callLlm(
-          settings, settings.systemPrompt, _content(request, confirmed, answer: answer));
+          settings,
+          settings.systemPrompt,
+          _content(request, confirmed,
+              answer: answer, scope: edit.scope, target: edit.target));
       final parsed = parseResponse(raw);
       final showPlanFirst = !confirmed &&
           (settings.confirmMode || parsed.type == ResponseType.plan);
@@ -148,7 +168,11 @@ class _AppViewScreenState extends State<AppViewScreen> {
         });
       } else {
         // 호스트 가드: 잘림/구조 검증 통과 후에만 적용(실패 시 상태 보존).
-        final result = applyBuild(parsed: parsed, currentHtml: app.html);
+        final result = applyBuild(
+            parsed: parsed,
+            currentHtml: app.html,
+            scope: edit.scope,
+            target: edit.target ?? '');
         if (!result.ok) {
           _snack(result.message);
           return;
@@ -367,6 +391,15 @@ class _AppViewScreenState extends State<AppViewScreen> {
                   if (r != null) _send(request: r, confirmed: true);
                 },
               ),
+            Builder(builder: (context) {
+              final reg = parseRegistry(app.html);
+              if (!reg.ok || reg.ids.isEmpty) return const SizedBox.shrink();
+              return TargetChips(
+                ids: reg.ids,
+                selected: _editSel,
+                onSelected: (v) => setState(() => _editSel = v),
+              );
+            }),
             CommandBar(
               busy: _busy,
               hintText: '이 앱 수정 — 예: 다크모드 추가',

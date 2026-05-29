@@ -120,25 +120,27 @@ void main() {
       const block =
           '<!-- @feature:memo --><div id="memo-root">Z</div><!-- @end:memo -->';
       final r = applyBuild(
-          parsed: _mk(scope: 'section', target: 'memo', html: block),
-          currentHtml: sampleFull);
+          parsed: _mk(html: block),
+          currentHtml: sampleFull,
+          scope: 'section',
+          target: 'memo');
       expect(r.ok, isTrue);
       expect(r.html, contains('Z'));
       expect(r.html, contains('calendar-root'));
     });
     test('section 인데 full 받음 → 실패', () {
       final r = applyBuild(
-          parsed: _mk(scope: 'section', target: 'memo', html: sampleFull),
-          currentHtml: sampleFull);
+          parsed: _mk(html: sampleFull),
+          currentHtml: sampleFull,
+          scope: 'section',
+          target: 'memo');
       expect(r.ok, isFalse);
     });
     test('section 인데 target 없음 → no-target', () {
       final r = applyBuild(
-          parsed: _mk(
-              scope: 'section',
-              target: '',
-              html: '<!-- @feature:x -->y<!-- @end:x -->'),
-          currentHtml: sampleFull);
+          parsed: _mk(html: '<!-- @feature:x -->y<!-- @end:x -->'),
+          currentHtml: sampleFull,
+          scope: 'section');
       expect(r.code, 'no-target');
     });
   });

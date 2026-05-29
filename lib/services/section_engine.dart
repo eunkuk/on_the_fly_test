@@ -156,10 +156,14 @@ class BuildResult {
 }
 
 /// 빌드 검증 + 적용 결과(전체 HTML) 산출. side-effect 없음.
+/// scope/target 은 **호스트가 요청한 값**(모델 응답이 아니라). 모델이 section 요청에
+/// full 을 반환해도 spliceSection 이 거부하므로 다른 섹션 유실을 막는다.
 /// currentHtml: 수정 대상의 현재 전체 HTML(신규 생성은 '').
 BuildResult applyBuild({
   required ParsedResponse parsed,
   required String currentHtml,
+  String scope = 'full',
+  String target = '',
 }) {
   if (!parsed.endSeen) {
     return const BuildResult(
@@ -173,12 +177,12 @@ BuildResult applyBuild({
         ok: false, code: 'empty', message: '빌드 응답에 HTML이 없습니다.');
   }
 
-  if (parsed.scope == 'section') {
-    if (parsed.target.isEmpty) {
+  if (scope == 'section') {
+    if (target.isEmpty) {
       return const BuildResult(
           ok: false, code: 'no-target', message: '섹션 편집인데 대상(TARGET)이 없습니다.');
     }
-    final sp = spliceSection(currentHtml, html, parsed.target);
+    final sp = spliceSection(currentHtml, html, target);
     if (!sp.ok) {
       return BuildResult(
           ok: false, code: 'section', message: sp.error ?? '섹션 적용에 실패했습니다.');
