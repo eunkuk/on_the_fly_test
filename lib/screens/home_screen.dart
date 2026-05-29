@@ -133,9 +133,21 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) =>
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 260),
+        reverseTransitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (_, _, _) =>
             AppViewScreen(app: app, settings: settings, appRepo: repo),
+        transitionsBuilder: (_, anim, _, child) {
+          final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+          return FadeTransition(
+            opacity: curved,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.98, end: 1).animate(curved),
+              child: child,
+            ),
+          );
+        },
       ),
     );
     if (mounted) setState(() {}); // 수정/삭제 반영을 위해 그리드 새로고침

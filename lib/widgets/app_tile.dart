@@ -1,4 +1,5 @@
-// 홈 그리드의 앱 타일 — 이모지 + 한글 이름. 탭=열기, 롱프레스=이름변경/삭제.
+// 홈 그리드의 앱 타일 — 라운드 카드 + 이모지 칩 + 한글 이름.
+// 탭=열기, 롱프레스=이름변경/삭제.
 
 import 'package:flutter/material.dart';
 
@@ -18,19 +19,35 @@ class AppTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.5)),
+      ),
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
         child: Padding(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(8),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                meta.icon.isEmpty ? '📦' : meta.icon,
-                style: const TextStyle(fontSize: 40),
+              Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: cs.primaryContainer,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  meta.icon.isEmpty ? '📦' : meta.icon,
+                  style: const TextStyle(fontSize: 28),
+                ),
               ),
               const SizedBox(height: 8),
               Text(
