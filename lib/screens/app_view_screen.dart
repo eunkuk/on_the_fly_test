@@ -124,6 +124,9 @@ class _AppViewScreenState extends State<AppViewScreen> {
         _undo.add((app.html, app.wiki));
         app.html = parsed.html;
         if (parsed.wiki.trim().isNotEmpty) app.wiki = parsed.wiki.trim();
+        // 이름/아이콘은 모델이 명시할 때만 갱신(편집에서는 선택).
+        if (parsed.name.trim().isNotEmpty) app.name = parsed.name.trim();
+        if (parsed.icon.trim().isNotEmpty) app.icon = parsed.icon.trim();
         await repo.update(app);
         _load();
         if (!mounted) return;

@@ -1,4 +1,5 @@
 // 구분자(<<<...>>>) 기반 LLM 응답 파서 + 코드펜스 방어 제거.
+// 멀티앱: <<<NAME>>>(앱 이름) / <<<ICON>>>(이모지 1개) 섹션을 추가로 파싱.
 
 import '../models/parsed_response.dart';
 
@@ -12,10 +13,36 @@ String stripFences(String input) {
   return t.trim();
 }
 
+/// 첫 줄만 취하고 길이를 제한(이름이 장황하게 와도 타일에 맞게).
+String _firstLine(String s, [int max = 20]) {
+  var t = s.trim().split('\n').first.trim();
+  if (t.runes.length > max) {
+    t = String.fromCharCodes(t.runes.take(max));
+  }
+  return t;
+}
+
+/// ICON 섹션에서 이모지 1개만 안전하게 추출. 이모지가 아니면 ''(호출부 기본값 사용).
+String _sanitizeIcon(String raw) {
+  final firstLine = raw.trim().split('\n').first.trim();
+  if (firstLine.isEmpty) return '';
+  final token = firstLine.split(RegExp(r'\s+')).first;
+  if (token.runes.length > 4) return ''; // 설명문 등은 거부
+  final isAscii = token.runes.every((r) => r < 0x80);
+  return isAscii ? '' : token; // ASCII(영문/기호)면 이모지가 아님
+}
+
 /// 구분자(`<<<TYPE>>>` 등) 기반 파싱. 마커 위치를 찾아 섹션별로 분리한다.
 ParsedResponse parseResponse(String raw) {
   final text = raw.trim();
-  const markers = ['<<<TYPE>>>', '<<<MESSAGE>>>', '<<<WIKI>>>', '<<<HTML>>>'];
+  const markers = [
+    '<<<TYPE>>>',
+    '<<<NAME>>>',
+    '<<<ICON>>>',
+    '<<<MESSAGE>>>',
+    '<<<WIKI>>>',
+    '<<<HTML>>>',
+  ];
 
   final found = <MapEntry<int, String>>[];
   for (final m in markers) {
@@ -65,6 +92,8 @@ ParsedResponse parseResponse(String raw) {
 
   return ParsedResponse(
     type: type,
+    name: _firstLine(sections['<<<NAME>>>'] ?? ''),
+    icon: _sanitizeIcon(sections['<<<ICON>>>'] ?? ''),
     message: sections['<<<MESSAGE>>>'] ?? '',
     wiki: stripFences(sections['<<<WIKI>>>'] ?? ''),
     html: stripFences(sections['<<<HTML>>>'] ?? ''),

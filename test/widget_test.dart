@@ -104,6 +104,52 @@ ok
       expect(r.type, ResponseType.plan);
       expect(r.message, '무엇을 만들어 드릴까요?');
     });
+
+    test('CREATE 응답에서 NAME/ICON 추출', () {
+      const raw = '''
+<<<TYPE>>>
+build
+<<<NAME>>>
+메모장
+<<<ICON>>>
+📝
+<<<MESSAGE>>>
+메모 앱을 만들었습니다.
+<<<WIKI>>>
+# Memo
+<<<HTML>>>
+<!DOCTYPE html><html></html>''';
+      final r = parseResponse(raw);
+      expect(r.type, ResponseType.build);
+      expect(r.name, '메모장');
+      expect(r.icon, '📝');
+      expect(r.html, contains('<!DOCTYPE html>'));
+    });
+
+    test('NAME/ICON 부재 시 기본값(빈 문자열)', () {
+      const raw = '''
+<<<TYPE>>>
+build
+<<<MESSAGE>>>
+ok
+<<<HTML>>>
+<!DOCTYPE html><html></html>''';
+      final r = parseResponse(raw);
+      expect(r.name, isEmpty);
+      expect(r.icon, isEmpty);
+    });
+
+    test('ICON 이 이모지가 아니면 거부(빈 문자열)', () {
+      const raw = '''
+<<<TYPE>>>
+build
+<<<ICON>>>
+memo app icon
+<<<HTML>>>
+<!DOCTYPE html><html></html>''';
+      final r = parseResponse(raw);
+      expect(r.icon, isEmpty);
+    });
   });
 
   group('stripFences', () {

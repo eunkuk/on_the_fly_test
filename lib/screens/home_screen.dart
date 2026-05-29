@@ -98,8 +98,10 @@ class _HomeScreenState extends State<HomeScreen> {
           return;
         }
         await repo.create(
-          name: _deriveName(request),
-          icon: '🧩',
+          name: parsed.name.trim().isNotEmpty
+              ? parsed.name.trim()
+              : _deriveName(request),
+          icon: parsed.icon.trim().isNotEmpty ? parsed.icon.trim() : '🧩',
           html: parsed.html,
           wiki: parsed.wiki,
         );

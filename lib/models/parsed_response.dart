@@ -7,10 +7,14 @@ class ParsedResponse {
   final String message;
   final String wiki;
   final String html;
+  final String name; // (생성 시) 앱 이름
+  final String icon; // (생성 시) 단일 이모지
   const ParsedResponse({
     required this.type,
     required this.message,
     required this.wiki,
     required this.html,
+    this.name = '',
+    this.icon = '',
   });
 }
