@@ -163,7 +163,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             obscureText: _obscure,
             decoration: InputDecoration(
               labelText: 'API Key',
-              helperText: '개인용 평문 저장. 배포 시 백엔드 프록시/secure storage 권장.',
+              helperText: '기기 보안 영역(Android Keystore / iOS Keychain)에 저장됩니다.',
               border: const OutlineInputBorder(),
               suffixIcon: IconButton(
                 icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),

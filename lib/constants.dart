@@ -150,3 +150,7 @@ const String kSeedHtml = r'''<!DOCTYPE html>
 // 생성 코드/위키 영속용 SharedPreferences 키.
 const String kKeyHtml = 'state.html';
 const String kKeyWiki = 'state.wiki';
+
+// 시큐어 마이그레이션 관련 키.
+const String kLegacyApiKeyPref = 'cfg.apiKey'; // 레거시 평문 키 위치(이전 대상)
+const String kKeyMigratedV2 = 'cfg.keyMigratedV2'; // 1회성 이전 완료 플래그

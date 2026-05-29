@@ -9,11 +9,13 @@ import '../models/parsed_response.dart';
 import '../models/settings.dart';
 import '../services/llm_client.dart';
 import '../services/response_parser.dart';
+import '../services/settings_repository.dart';
 import 'settings_screen.dart';
 import 'wiki_screen.dart';
 
 class BuilderHome extends StatefulWidget {
   final SharedPreferences prefs;
+  final SettingsRepository settingsRepo;
   final Settings settings;
   final String initialHtml;
   final String initialWiki;
@@ -21,6 +23,7 @@ class BuilderHome extends StatefulWidget {
   const BuilderHome({
     super.key,
     required this.prefs,
+    required this.settingsRepo,
     required this.settings,
     required this.initialHtml,
     required this.initialWiki,
@@ -230,7 +233,7 @@ class _BuilderHomeState extends State<BuilderHome> {
           builder: (_) => SettingsScreen(initial: settings.copy())),
     );
     if (result == null) return;
-    await result.save(prefs);
+    await widget.settingsRepo.save(result); // 키는 시큐어, 나머지는 prefs
     if (!mounted) return;
     setState(() => settings = result);
     _snack('설정을 저장했습니다.');

@@ -7,7 +7,6 @@ import '../constants.dart';
 // SharedPreferences 키 (설정 전용, 모듈 비공개).
 const String _kProvider = 'cfg.provider';
 const String _kModel = 'cfg.model';
-const String _kApiKey = 'cfg.apiKey';
 const String _kTemp = 'cfg.temperature';
 const String _kMaxTokens = 'cfg.maxTokens';
 const String _kPersonaName = 'cfg.personaName';
@@ -54,7 +53,7 @@ class Settings {
     return Settings(
       provider: provider,
       model: p.getString(_kModel) ?? kProviders[provider]!.defaultModel,
-      apiKey: p.getString(_kApiKey) ?? '',
+      apiKey: '', // 키는 SettingsRepository 가 SecureStore 에서 주입
       temperature: p.getDouble(_kTemp) ?? 0.7,
       maxTokens: p.getInt(_kMaxTokens) ?? 8192,
       personaName: p.getString(_kPersonaName) ?? kDefaultPersonaName,
@@ -68,7 +67,6 @@ class Settings {
   Future<void> save(SharedPreferences p) async {
     await p.setString(_kProvider, provider.name);
     await p.setString(_kModel, model);
-    await p.setString(_kApiKey, apiKey);
     await p.setDouble(_kTemp, temperature);
     await p.setInt(_kMaxTokens, maxTokens);
     await p.setString(_kPersonaName, personaName);

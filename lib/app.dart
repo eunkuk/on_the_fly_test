@@ -5,9 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/settings.dart';
 import 'screens/builder_home.dart';
+import 'services/settings_repository.dart';
 
 class BuilderApp extends StatelessWidget {
   final SharedPreferences prefs;
+  final SettingsRepository settingsRepo;
   final Settings settings;
   final String initialHtml;
   final String initialWiki;
@@ -15,6 +17,7 @@ class BuilderApp extends StatelessWidget {
   const BuilderApp({
     super.key,
     required this.prefs,
+    required this.settingsRepo,
     required this.settings,
     required this.initialHtml,
     required this.initialWiki,
@@ -31,6 +34,7 @@ class BuilderApp extends StatelessWidget {
       ),
       home: BuilderHome(
         prefs: prefs,
+        settingsRepo: settingsRepo,
         settings: settings,
         initialHtml: initialHtml,
         initialWiki: initialWiki,
