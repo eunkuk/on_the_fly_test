@@ -150,6 +150,55 @@ memo app icon
       final r = parseResponse(raw);
       expect(r.icon, isEmpty);
     });
+
+    test('SCOPE/TARGET/END 추출 (section)', () {
+      const raw = '''
+<<<TYPE>>>
+build
+<<<SCOPE>>>
+section
+<<<TARGET>>>
+memo
+<<<MESSAGE>>>
+메모 섹션만 수정
+<<<HTML>>>
+<!-- @feature:memo --><div>x</div><!-- @end:memo -->
+<<<END>>>''';
+      final r = parseResponse(raw);
+      expect(r.type, ResponseType.build);
+      expect(r.scope, 'section');
+      expect(r.target, 'memo');
+      expect(r.endSeen, isTrue);
+      expect(r.html.contains('<<<END>>>'), isFalse); // HTML은 END 앞까지만
+      expect(r.html, contains('@feature:memo'));
+    });
+
+    test('SCOPE 기본 full, END 없으면 endSeen=false', () {
+      const raw = '''
+<<<TYPE>>>
+build
+<<<HTML>>>
+<!DOCTYPE html><html></html>''';
+      final r = parseResponse(raw);
+      expect(r.scope, 'full');
+      expect(r.target, isEmpty);
+      expect(r.endSeen, isFalse);
+    });
+
+    test('TARGET 정규화 (_theme 유지, 공백/대문자 제거)', () {
+      const raw = '''
+<<<TYPE>>>
+build
+<<<SCOPE>>>
+section
+<<<TARGET>>>
+ _Theme
+<<<HTML>>>
+<!-- @feature:_theme -->:root{}<!-- @end:_theme -->
+<<<END>>>''';
+      final r = parseResponse(raw);
+      expect(r.target, '_theme');
+    });
   });
 
   group('stripFences', () {

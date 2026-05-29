@@ -1,5 +1,5 @@
 // 구분자(<<<...>>>) 기반 LLM 응답 파서 + 코드펜스 방어 제거.
-// 멀티앱: <<<NAME>>>(앱 이름) / <<<ICON>>>(이모지 1개) 섹션을 추가로 파싱.
+// 섹션화: <<<SCOPE>>>(full|section) / <<<TARGET>>>(섹션 id) / <<<END>>>(완료 표식) 추가.
 
 import '../models/parsed_response.dart';
 
@@ -32,16 +32,26 @@ String _sanitizeIcon(String raw) {
   return isAscii ? '' : token; // ASCII(영문/기호)면 이모지가 아님
 }
 
+/// TARGET 섹션 id 정규화 — 소문자 영숫자 + 밑줄(_theme/_shell)만 허용.
+String _sanitizeTarget(String raw) {
+  final t = raw.trim().split('\n').first.trim().toLowerCase();
+  return t.replaceAll(RegExp('[^a-z0-9_]'), '');
+}
+
 /// 구분자(`<<<TYPE>>>` 등) 기반 파싱. 마커 위치를 찾아 섹션별로 분리한다.
 ParsedResponse parseResponse(String raw) {
   final text = raw.trim();
+  final endSeen = text.contains('<<<END>>>');
   const markers = [
     '<<<TYPE>>>',
+    '<<<SCOPE>>>',
+    '<<<TARGET>>>',
     '<<<NAME>>>',
     '<<<ICON>>>',
     '<<<MESSAGE>>>',
     '<<<WIKI>>>',
     '<<<HTML>>>',
+    '<<<END>>>',
   ];
 
   final found = <MapEntry<int, String>>[];
@@ -60,6 +70,7 @@ ParsedResponse parseResponse(String raw) {
         message: '(형식 마커 없는 응답을 코드로 적용했습니다.)',
         wiki: '',
         html: stripFences(text),
+        endSeen: endSeen,
       );
     }
     return ParsedResponse(
@@ -67,6 +78,7 @@ ParsedResponse parseResponse(String raw) {
       message: text,
       wiki: '',
       html: '',
+      endSeen: endSeen,
     );
   }
 
@@ -90,12 +102,19 @@ ParsedResponse parseResponse(String raw) {
         : ResponseType.plan;
   }
 
+  final scope = (sections['<<<SCOPE>>>'] ?? '').toLowerCase().contains('section')
+      ? 'section'
+      : 'full';
+
   return ParsedResponse(
     type: type,
+    scope: scope,
+    target: _sanitizeTarget(sections['<<<TARGET>>>'] ?? ''),
     name: _firstLine(sections['<<<NAME>>>'] ?? ''),
     icon: _sanitizeIcon(sections['<<<ICON>>>'] ?? ''),
     message: sections['<<<MESSAGE>>>'] ?? '',
     wiki: stripFences(sections['<<<WIKI>>>'] ?? ''),
     html: stripFences(sections['<<<HTML>>>'] ?? ''),
+    endSeen: endSeen,
   );
 }
