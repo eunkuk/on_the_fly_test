@@ -189,7 +189,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (action == 'rename') {
       await _rename(meta);
     } else if (action == 'delete') {
-      await _confirmDelete(meta);
+      await _deleteWithUndo(meta);
     }
   }
 
@@ -221,25 +221,32 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _confirmDelete(AppMeta meta) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('"${meta.name}" 삭제'),
-        content: const Text('이 앱과 데이터를 삭제합니다. 계속할까요?'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('취소')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('삭제')),
-        ],
-      ),
-    );
-    if (ok != true) return;
+  // 즉시 삭제 + "실행취소" 스낵바(원위치 복원). 확인 다이얼로그보다 매끄럽고 안전.
+  Future<void> _deleteWithUndo(AppMeta meta) async {
+    final idx = repo.apps.indexWhere((m) => m.id == meta.id);
+    FeatureApp app;
+    try {
+      app = await repo.load(meta.id);
+    } catch (e) {
+      _snack('삭제할 앱을 읽을 수 없습니다: $e');
+      return;
+    }
     await repo.delete(meta.id);
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(SnackBar(
+        content: Text("'${meta.name}' 삭제됨"),
+        duration: const Duration(seconds: 5),
+        action: SnackBarAction(
+          label: '실행취소',
+          onPressed: () async {
+            await repo.restore(app, at: idx < 0 ? null : idx);
+            if (mounted) setState(() {});
+          },
+        ),
+      ));
   }
 
   // origin 격리 시연/검증용 예시 앱 — 둘 다 같은 localStorage 키('demo.counter')를

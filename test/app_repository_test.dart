@@ -131,6 +131,30 @@ void main() {
     expect(repo.apps.map((m) => m.id).toList(), [c.id, a.id, b.id]);
   });
 
+  test('delete → restore 가 파일 + 인덱스(원위치) 복구', () async {
+    final repo = await newRepo();
+    final a = await repo.create(name: 'a', icon: '📝', html: '<a>', wiki: '');
+    final b = await repo.create(name: 'b', icon: '📅', html: '<b>', wiki: '');
+    await repo.create(name: 'c', icon: '✅', html: '<c>', wiki: '');
+
+    final idx = repo.apps.indexWhere((m) => m.id == b.id); // 1
+    final loaded = await repo.load(b.id);
+    await repo.delete(b.id);
+    expect(repo.apps.length, 2);
+
+    await repo.restore(loaded, at: idx);
+    expect(repo.apps.length, 3);
+    expect(repo.apps[idx].id, b.id); // 원위치 복구
+    expect((await repo.load(b.id)).html, '<b>');
+    expect(a.id, isNotNull);
+
+    // 영속 확인.
+    final repo2 = AppRepository(repo.prefs, baseDir: tmp);
+    await repo2.init();
+    expect(repo2.apps.length, 3);
+    expect(repo2.apps[idx].id, b.id);
+  });
+
   test('레거시 state.html → 앱 1개로 이전(멱등)', () async {
     final repo = await newRepo({
       'state.html': '<html><body>legacy</body></html>',

@@ -124,6 +124,18 @@ class AppRepository {
     await _saveIndex();
   }
 
+  /// 삭제 취소용 — 앱 파일을 재기록하고 인덱스 원위치(at)에 메타를 다시 삽입.
+  Future<void> restore(FeatureApp app, {int? at}) async {
+    await _writeAtomic(_appFile(app.id), jsonEncode(app.toJson()));
+    _index.removeWhere((m) => m.id == app.id); // 중복 방지
+    if (at != null && at >= 0 && at <= _index.length) {
+      _index.insert(at, app.meta);
+    } else {
+      _index.add(app.meta);
+    }
+    await _saveIndex();
+  }
+
   Future<void> reorder(List<String> idsInOrder) async {
     _index.sort(
         (a, b) => idsInOrder.indexOf(a.id).compareTo(idsInOrder.indexOf(b.id)));
