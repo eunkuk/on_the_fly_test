@@ -8,6 +8,7 @@ import '../models/settings.dart';
 import '../services/app_repository.dart';
 import '../services/llm_client.dart';
 import '../services/response_parser.dart';
+import '../services/section_engine.dart';
 import '../services/settings_repository.dart';
 import '../widgets/app_tile.dart';
 import '../widgets/busy_overlay.dart';
@@ -106,8 +107,10 @@ class _HomeScreenState extends State<HomeScreen> {
           _planRequest = request;
         });
       } else {
-        if (parsed.html.trim().isEmpty) {
-          _snack('생성 응답에 HTML이 없습니다. 다시 시도해 주세요.');
+        // 신규 앱은 항상 full — 잘림/구조 검증 통과 후에만 생성.
+        final result = applyBuild(parsed: parsed, currentHtml: '');
+        if (!result.ok) {
+          _snack(result.message);
           return;
         }
         await repo.create(
@@ -115,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ? parsed.name.trim()
               : _deriveName(request),
           icon: parsed.icon.trim().isNotEmpty ? parsed.icon.trim() : '🧩',
-          html: parsed.html,
+          html: result.html,
           wiki: parsed.wiki,
         );
         if (!mounted) return;

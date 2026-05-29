@@ -63,9 +63,9 @@ class _AppViewScreenState extends State<AppViewScreen> {
   }
 
   void _load() {
-    // 앱별 고유 origin → localStorage 격리·영속.
+    // 앱별 고유 origin → localStorage 격리·영속. CSP 는 호스트가 로드 시 주입(모델 무관).
     _web.loadHtmlString(
-      app.html.trim().isEmpty ? kSeedAppHtml : app.html,
+      ensureCsp(app.html.trim().isEmpty ? kSeedAppHtml : app.html),
       baseUrl: originFor(app.id),
     );
   }
@@ -147,12 +147,14 @@ class _AppViewScreenState extends State<AppViewScreen> {
           _planRequest = request;
         });
       } else {
-        if (parsed.html.trim().isEmpty) {
-          _snack('수정 응답에 HTML이 없습니다. 다시 시도해 주세요.');
+        // 호스트 가드: 잘림/구조 검증 통과 후에만 적용(실패 시 상태 보존).
+        final result = applyBuild(parsed: parsed, currentHtml: app.html);
+        if (!result.ok) {
+          _snack(result.message);
           return;
         }
-        app.pushVersion(app.snapshot()); // 편집 전 상태를 버전 히스토리에 보존
-        app.html = parsed.html;
+        app.pushVersion(app.snapshot()); // 검증 통과 후 push → 직전 = last-known-good
+        app.html = result.html;
         if (parsed.wiki.trim().isNotEmpty) app.wiki = parsed.wiki.trim();
         // 이름/아이콘은 모델이 명시할 때만 갱신(편집에서는 선택).
         if (parsed.name.trim().isNotEmpty) app.name = parsed.name.trim();
