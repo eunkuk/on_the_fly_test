@@ -77,7 +77,7 @@ class _AppViewScreenState extends State<AppViewScreen> {
           SnackBar(content: Text(msg), duration: const Duration(seconds: 4)));
   }
 
-  String _content(String request, bool confirmed) {
+  String _content(String request, bool confirmed, {String? answer}) {
     final sb = StringBuffer();
     sb.writeln('=== Mode: EDIT APP ===');
     sb.writeln('=== Confirm mode: ${settings.confirmMode ? 'ON' : 'OFF'} ===');
@@ -89,11 +89,20 @@ class _AppViewScreenState extends State<AppViewScreen> {
     sb.writeln(app.html);
     sb.writeln('=== End Current Code ===');
     sb.write('User request: $request');
+    if (answer != null && answer.trim().isNotEmpty) {
+      sb.write('\n\n=== 직전에 네가 제안한 계획 ===\n${_planMessage ?? ''}'
+          '\n=== 그 계획에 대한 사용자 답변 ===\n${answer.trim()}'
+          '\n(위 답변을 반영해 진행해줘.)');
+    }
     if (confirmed) sb.write('\n\nUser confirms the plan. Proceed to build.');
     return sb.toString();
   }
 
-  Future<void> _send({required String request, bool confirmed = false}) async {
+  Future<void> _send({
+    required String request,
+    bool confirmed = false,
+    String? answer,
+  }) async {
     request = request.trim();
     if (request.isEmpty) return;
     if (settings.apiKey.trim().isEmpty) {
@@ -103,7 +112,8 @@ class _AppViewScreenState extends State<AppViewScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
     try {
-      final raw = await callLlm(settings, settings.systemPrompt, _content(request, confirmed));
+      final raw = await callLlm(
+          settings, settings.systemPrompt, _content(request, confirmed, answer: answer));
       final parsed = parseResponse(raw);
       final showPlanFirst = !confirmed &&
           (settings.confirmMode || parsed.type == ResponseType.plan);
@@ -162,6 +172,12 @@ class _AppViewScreenState extends State<AppViewScreen> {
     if (!mounted) return;
     _snack('직전 변경을 되돌렸습니다.');
     setState(() {});
+  }
+
+  void _answerPlan(String answer) {
+    final req = _planRequest;
+    if (req == null) return;
+    _send(request: req, answer: answer); // 답변 반영해 다시 요청(또 plan 이면 재답변 가능)
   }
 
   Future<void> _openVersions() async {
@@ -261,6 +277,7 @@ class _AppViewScreenState extends State<AppViewScreen> {
               PlanBanner(
                 message: _planMessage!,
                 busy: _busy,
+                onAnswer: _answerPlan,
                 onCancel: () {
                   setState(() {
                     _planMessage = null;

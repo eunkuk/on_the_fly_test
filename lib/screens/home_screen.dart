@@ -48,7 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
           SnackBar(content: Text(msg), duration: const Duration(seconds: 4)));
   }
 
-  String _content(String request, bool confirmed) {
+  String _content(String request, bool confirmed, {String? answer}) {
     final sb = StringBuffer();
     sb.writeln('=== Mode: CREATE NEW APP ===');
     sb.writeln('=== Confirm mode: ${settings.confirmMode ? 'ON' : 'OFF'} ===');
@@ -58,6 +58,11 @@ class _HomeScreenState extends State<HomeScreen> {
     sb.writeln('(none — creating a brand new standalone app)');
     sb.writeln('=== End Current Code ===');
     sb.write('User request: $request');
+    if (answer != null && answer.trim().isNotEmpty) {
+      sb.write('\n\n=== 직전에 네가 제안한 계획 ===\n${_planMessage ?? ''}'
+          '\n=== 그 계획에 대한 사용자 답변 ===\n${answer.trim()}'
+          '\n(위 답변을 반영해 진행해줘.)');
+    }
     if (confirmed) sb.write('\n\nUser confirms the plan. Proceed to build.');
     return sb.toString();
   }
@@ -68,7 +73,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return t.length <= 14 ? t : '${t.substring(0, 14)}…';
   }
 
-  Future<void> _create({required String request, bool confirmed = false}) async {
+  Future<void> _create({
+    required String request,
+    bool confirmed = false,
+    String? answer,
+  }) async {
     request = request.trim();
     if (request.isEmpty) return;
     if (settings.apiKey.trim().isEmpty) {
@@ -79,7 +88,8 @@ class _HomeScreenState extends State<HomeScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
     try {
-      final raw = await callLlm(settings, settings.systemPrompt, _content(request, confirmed));
+      final raw = await callLlm(
+          settings, settings.systemPrompt, _content(request, confirmed, answer: answer));
       final parsed = parseResponse(raw);
       final showPlanFirst = !confirmed &&
           (settings.confirmMode || parsed.type == ResponseType.plan);
@@ -120,6 +130,12 @@ class _HomeScreenState extends State<HomeScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _answerPlan(String answer) {
+    final req = _planRequest;
+    if (req == null) return;
+    _create(request: req, answer: answer); // 답변 반영해 다시 요청
   }
 
   Future<void> _open(AppMeta meta) async {
@@ -305,6 +321,7 @@ class _HomeScreenState extends State<HomeScreen> {
               PlanBanner(
                 message: _planMessage!,
                 busy: _busy,
+                onAnswer: _answerPlan,
                 onCancel: () {
                   setState(() {
                     _planMessage = null;
