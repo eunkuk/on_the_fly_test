@@ -1,5 +1,7 @@
 // 앱 전용 페이지 — 앱별 WebView(고유 origin) + 수정 명령 + 앱별 undo + 삭제.
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -46,6 +48,7 @@ class _AppViewScreenState extends State<AppViewScreen> {
   String? _planMessage;
   String? _planRequest;
   String _editSel = 'auto'; // 칩 선택: 'auto'(추천) | 'full' | <section id>
+  String? _lastError; // 최근 런타임 오류(인메모리, 수동 자가수정용)
 
   /// 호출 전 편집 타깃 결정(호스트 권한). 'auto'면 routeEdit 추천.
   ({String scope, String? target}) _resolveEdit(String request) {
@@ -75,13 +78,50 @@ class _AppViewScreenState extends State<AppViewScreen> {
           if (mounted) setState(() => _webLoading = false);
         },
       ));
+    // 오류 캡처 채널 등록 후 로드(주입된 부트스트랩이 OTFError 로 post).
+    _web.addJavaScriptChannel('OTFError', onMessageReceived: _onRuntimeError);
     _load();
+  }
+
+  void _onRuntimeError(JavaScriptMessage m) {
+    String text;
+    try {
+      final j = jsonDecode(m.message);
+      if (j is Map) {
+        final msg = (j['message'] ?? '').toString();
+        final src = (j['src'] ?? '').toString();
+        final line = (j['line'] ?? '').toString();
+        final stack = (j['stack'] ?? '').toString();
+        text = msg +
+            (src.isNotEmpty ? '\n@ $src:$line' : '') +
+            (stack.isNotEmpty ? '\n$stack' : '');
+      } else {
+        text = m.message;
+      }
+    } catch (_) {
+      text = m.message; // 비 JSON 페이로드도 그대로 보관
+    }
+    text = text.trim();
+    if (text.isEmpty) return;
+    if (text.length > 4000) text = text.substring(0, 4000);
+    if (!mounted) {
+      _lastError = text;
+      return;
+    }
+    setState(() => _lastError = text);
+  }
+
+  void _fixError() {
+    final err = _lastError;
+    if (err == null) return;
+    _send(request: '위 런타임 오류를 진단하고 최소한으로 고쳐줘.', runtimeError: err);
   }
 
   void _load() {
     // 앱별 고유 origin → localStorage 격리·영속. CSP 는 호스트가 로드 시 주입(모델 무관).
     _web.loadHtmlString(
-      ensureCsp(app.html.trim().isEmpty ? kSeedAppHtml : app.html),
+      // CSP + 오류 캡처 부트스트랩을 호스트가 주입(모델 신뢰 안 함).
+      injectHostScripts(app.html.trim().isEmpty ? kSeedAppHtml : app.html),
       baseUrl: originFor(app.id),
     );
   }
@@ -138,6 +178,7 @@ class _AppViewScreenState extends State<AppViewScreen> {
     required String request,
     bool confirmed = false,
     String? answer,
+    String? runtimeError,
   }) async {
     request = request.trim();
     if (request.isEmpty) return;
@@ -153,7 +194,10 @@ class _AppViewScreenState extends State<AppViewScreen> {
           settings,
           settings.systemPrompt,
           _content(request, confirmed,
-              answer: answer, scope: edit.scope, target: edit.target));
+              answer: answer,
+              scope: edit.scope,
+              target: edit.target,
+              runtimeError: runtimeError));
       final parsed = parseResponse(raw);
       final showPlanFirst = !confirmed &&
           (settings.confirmMode || parsed.type == ResponseType.plan);
@@ -189,6 +233,7 @@ class _AppViewScreenState extends State<AppViewScreen> {
         setState(() {
           _planMessage = null;
           _planRequest = null;
+          _lastError = null; // 수정 적용 — 오류 해소로 간주(재발 시 다시 캡처됨)
         });
         _snack(parsed.message.trim().isNotEmpty
             ? parsed.message.trim()
@@ -329,12 +374,22 @@ class _AppViewScreenState extends State<AppViewScreen> {
           PopupMenuButton<String>(
             tooltip: '더보기',
             onSelected: (v) {
+              if (v == 'fix') _fixError();
               if (v == 'wiki') _openWiki();
               if (v == 'reset') _resetData();
               if (v == 'delete') _delete();
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(
+            itemBuilder: (_) => [
+              if (_lastError != null)
+                const PopupMenuItem(
+                  value: 'fix',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.healing_outlined),
+                    title: Text('오류 고치기'),
+                  ),
+                ),
+              const PopupMenuItem(
                 value: 'wiki',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
