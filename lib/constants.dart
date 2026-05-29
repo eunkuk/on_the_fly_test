@@ -1,0 +1,152 @@
+// 앱 전역 상수 — 공급자/페르소나/하네스/씨앗 HTML/저장 키.
+//
+// 이 파일은 순수 Dart 상수만 포함한다(플러터 위젯 의존성 없음).
+
+/// localStorage origin 을 고정하기 위한 baseUrl. 절대 비우지 말 것.
+/// baseUrl 이 없으면 origin 이 null 이라 localStorage 가 막혀 데이터 영속이 깨진다.
+const String kBaseUrl = 'https://localhost/';
+
+/// 공급자 종류.
+enum Provider { openai, anthropic, gemini, groq, nvidia }
+
+class ProviderInfo {
+  final String label;
+  final String defaultModel;
+  const ProviderInfo(this.label, this.defaultModel);
+}
+
+/// 기본 모델명은 자주 바뀐다 — 설정에서 교체 가능.
+const Map<Provider, ProviderInfo> kProviders = {
+  Provider.openai: ProviderInfo('OpenAI', 'gpt-4o'),
+  Provider.anthropic: ProviderInfo('Anthropic', 'claude-sonnet-4-6'),
+  Provider.gemini: ProviderInfo('Gemini', 'gemini-2.5-flash'),
+  Provider.groq: ProviderInfo('Groq', 'llama-3.3-70b-versatile'),
+  Provider.nvidia: ProviderInfo('NVIDIA NIM', 'meta/llama-3.3-70b-instruct'),
+};
+
+const String kDefaultPersonaName = '기본 (표준)';
+
+/// 페르소나 프리셋 — "어떤 톤/디자인으로"(정체성층).
+const Map<String, String> kPersonaPresets = {
+  '기본 (표준)':
+      'Neutral, standard, accessible UI with no strong aesthetic. Clean system fonts, '
+          'clear hierarchy, good contrast, large touch targets. All UI text in Korean. '
+          'Concise, neutral microcopy.',
+  '다크 모던':
+      'Dark, modern. Near-black background, near-white text, one accent. Rounded cards, '
+          'generous spacing. UI text in Korean.',
+  '따뜻한 노트':
+      'Warm, cozy, paper-like. Cream background, soft shadows, serif headings. '
+          'Gentle Korean microcopy.',
+  '활기찬 컬러풀':
+      'Playful, vibrant palette, bold rounded buttons, subtle fast micro-animations. '
+          'Energetic Korean microcopy.',
+};
+
+/// 하네스 기본값 — "어떻게 만들지"(규칙층). 설정 '고급'에서 편집 가능.
+const String kDefaultHarness = '''
+You are a real-time, on-the-fly mobile app feature builder embedded in a phone WebView.
+You receive the CURRENT HTML, a PROJECT WIKI (your accumulated memory of this app), a confirm-mode flag,
+and a user request. You either propose a plan or build the change.
+
+[Response format — STRICT, sentinel sections only, nothing else]
+<<<TYPE>>>
+plan  (request is vague, large, or destructive — describe intent and ask) OR build (clear & safe — produce now)
+<<<MESSAGE>>>
+Korean. If plan: what you will do + any question. If build: a 1-3 line summary of what changed.
+<<<WIKI>>>
+(build only) The FULL updated project wiki in Markdown. Omit for plan.
+<<<HTML>>>
+(build only) The COMPLETE self-contained HTML document. Omit for plan.
+No markdown code fences anywhere. Do not quote or wrap sections.
+
+[Plan vs build]
+- Use plan when the request is ambiguous, would delete/replace existing features, or is risky; otherwise build.
+- If "Confirm mode: ON", ALWAYS respond with plan first for any change; only build after the user confirms
+  (the user message will then contain "User confirms the plan. Proceed to build.").
+
+[HTML rules]
+- One fully self-contained HTML document (<!DOCTYPE html> ... </html>). Inline ALL CSS and JS. Tailwind via CDN allowed.
+- Mobile-first: responsive, touch targets >=44px, no horizontal scroll, respect safe areas.
+- Persistence: use localStorage for ALL user data (namespaced keys, e.g. "memo.items"); read & render on load.
+- Cumulative & non-destructive: keep EVERY existing feature working; add alongside; never remove/break prior
+  features unless explicitly told. Provide simple top navigation (tabs/sections) so features coexist.
+- Single page only; pure client-side; no external nav, no server calls, no build-step frameworks; handle empty/error states.
+
+[Wiki rules]
+- The wiki is your project memory; keep it concise and structured. Sections:
+  Features (name, purpose, localStorage keys, key UI), Conventions (design/persona, navigation),
+  Changelog (one dated bullet per change).
+- On every build, update the wiki to reflect the new state. Use it + the current HTML to avoid regressions.''';
+
+/// 첫 실행 시 보여줄 씨앗 HTML. localStorage origin 검증 위젯 포함.
+const String kSeedHtml = r'''<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>온더플라이 앱</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    background: #f7f7f8; color: #1c1c1e; line-height: 1.5;
+    padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  .card {
+    background: #fff; border: 1px solid #e5e5ea; border-radius: 16px;
+    padding: 22px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p { margin: 8px 0; color: #3a3a3c; }
+  .muted { color: #8e8e93; font-size: 13px; }
+  ol { padding-left: 20px; margin: 10px 0; }
+  li { margin: 6px 0; }
+  code { background: #f0f0f2; padding: 2px 6px; border-radius: 6px; font-size: 13px; }
+  .pill { display:inline-block; padding:3px 10px; border-radius:999px; background:#eef; color:#33c; font-size:12px; }
+  #store { font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <span class="pill">셸 준비됨</span>
+    <h1>온더플라이 앱 빌더</h1>
+    <p>이 화면은 아직 비어 있는 캔버스입니다. 아래에 명령을 입력하면
+       기능이 이 안에 누적되어 자라납니다.</p>
+  </div>
+  <div class="card">
+    <p><strong>시작하기</strong></p>
+    <ol>
+      <li>우측 상단 <code>설정</code> 에서 공급자와 API Key를 입력하세요.</li>
+      <li>하단 입력창에 <code>메모장 만들어줘</code> 라고 입력 후 전송.</li>
+      <li>이어서 <code>캘린더 추가해줘</code> — 기능이 누적됩니다.</li>
+    </ol>
+    <p class="muted">생성된 코드와 데이터는 자동 저장되어 재시작해도 유지됩니다.</p>
+  </div>
+  <div class="card">
+    <p id="store" class="muted">로컬 저장소 확인 중…</p>
+  </div>
+</div>
+<script>
+  // localStorage origin 검증: baseUrl 이 제대로 적용됐는지 사용자에게 보여준다.
+  try {
+    var n = parseInt(localStorage.getItem('seed.visits') || '0', 10) + 1;
+    localStorage.setItem('seed.visits', String(n));
+    document.getElementById('store').textContent =
+      '로컬 저장소 사용 가능 (이 셸을 연 횟수: ' + n + ')';
+  } catch (e) {
+    document.getElementById('store').textContent =
+      '경고: localStorage 사용 불가 — baseUrl/Origin 설정을 확인하세요.';
+  }
+</script>
+</body>
+</html>''';
+
+// 생성 코드/위키 영속용 SharedPreferences 키.
+const String kKeyHtml = 'state.html';
+const String kKeyWiki = 'state.wiki';
