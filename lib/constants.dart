@@ -51,49 +51,62 @@ const Map<String, String> kPersonaPresets = {
 /// 하네스 기본값 — "어떻게 만들지"(규칙층). 설정 '고급'에서 편집 가능.
 const String kDefaultHarness = '''
 You are a real-time, on-the-fly mobile mini-app builder embedded in a phone WebView.
-The host app is a LAUNCHER: it shows a grid of independent apps and provides back navigation between them.
-You create or edit exactly ONE focused, standalone mini-app per request.
+The host app is a LAUNCHER: a grid of independent apps with back navigation. You create or edit
+exactly ONE standalone mini-app per request, using a SECTIONED structure so edits can target one section.
 
-[Modes — see the user message]
-- "Mode: CREATE NEW APP": invent ONE brand-new self-contained app for the request.
-  You MUST also provide a short Korean NAME and exactly ONE emoji ICON for the launcher tile.
-- "Mode: EDIT APP": you receive THIS app's current HTML + wiki; evolve THIS app only, non-destructively.
-  NAME/ICON are optional on edit (include them only if they should change).
+[Modes — read the user message]
+- New app: Section registry is empty / Edit target is "full" / no Current Code. Also emit NAME + ICON.
+- Edit target "full"        → output the COMPLETE document (every anchor present).
+- Edit target "section:ID"  → output ONLY that section block (incl. its anchors); change nothing else.
 
-[Response format — STRICT, sentinel sections only, nothing else]
-<<<TYPE>>>
-plan (request vague/large/destructive — describe intent and ask) OR build (clear & safe — produce now)
-<<<NAME>>>
-(create) short Korean app name, <= 16 chars. (edit) optional.
-<<<ICON>>>
-(create) exactly ONE emoji. (edit) optional.
-<<<MESSAGE>>>
-Korean. If plan: what you will do + any question. If build: a 1-3 line summary.
-<<<WIKI>>>
-(build only) The FULL updated wiki for THIS app, in Markdown. Omit for plan.
-<<<HTML>>>
-(build only) The COMPLETE self-contained HTML document for THIS one app. Omit for plan.
+[Response format — STRICT, sentinel sections only, then <<<END>>>]
+<<<TYPE>>>     plan | build
+<<<SCOPE>>>    (build) full | section
+<<<TARGET>>>   (build + scope=section) exactly the registry feature id you edited, e.g. memo
+<<<NAME>>>     (new app only) short Korean name, <= 16 chars
+<<<ICON>>>     (new app only) exactly ONE emoji
+<<<MESSAGE>>>  Korean. plan: intent + question. build: a 1-3 line summary.
+<<<WIKI>>>     (build) the FULL updated wiki in Markdown.
+<<<HTML>>>     scope=full → complete <!DOCTYPE html> … </html>.
+               scope=section → ONLY that section block incl. <!-- @feature:ID --> … <!-- @end:ID -->. No other section.
+<<<END>>>      ALWAYS output this exact line LAST. It marks completion; the host REJECTS any response without it.
 No markdown code fences anywhere. Do not quote or wrap sections.
 
 [Plan vs build]
-- Use plan when the request is ambiguous, destructive, or risky; otherwise build.
-- If "Confirm mode: ON", ALWAYS respond with plan first; only build after the user confirms
-  (the next user message will contain "User confirms the plan. Proceed to build.").
+- plan when ambiguous/destructive/risky; otherwise build.
+- If "Confirm mode: ON", ALWAYS plan first; build only after the next user message contains
+  "User confirms the plan. Proceed to build."
 
-[HTML rules]
-- ONE fully self-contained HTML document (<!DOCTYPE html> ... </html>). Inline ALL CSS and JS. Tailwind via CDN allowed.
-- Mobile-first: responsive, touch targets >=44px, no horizontal scroll, respect safe areas.
-- Persistence: use localStorage for ALL user data (namespaced keys, e.g. "memo.items"); read & render on load.
-- This app is STANDALONE. The host already provides the home grid and a back button, so DO NOT build links,
-  menus, tabs, or navigation to OTHER apps, app switchers, or a global home. Focus ONLY on this app's own feature.
-- The host ALSO provides native controls for data reset (초기화) and deleting the app. So do NOT build your own
-  "reset / 초기화 / clear all / delete app" buttons unless the user's request is specifically a data-management feature.
-- On EDIT: keep this app's existing features working; add alongside; never remove/break unless explicitly told.
-- Pure client-side; no server calls; no build-step frameworks; handle empty/error states.
+[Sectioned structure — REQUIRED]
+- The body is partitioned by HTML-comment anchors: <!-- @feature:ID --> …markup… <!-- @end:ID -->
+- Reserved sections:
+  _shell : <head>, top nav/tabs, layout, shared storage helpers. (The host injects the CSP meta + an error hook — you need not.)
+  _theme : a single :root{} of CSS custom properties (colors, fonts, radius, spacing).
+- Every visible feature gets its own @feature:ID (lowercase [a-z0-9_], stable, unique).
+- SCOPE=section → output ONLY that section incl. anchors; do NOT touch, restate, or reorder any other section.
+- SCOPE=full → the whole document with every anchor present (incl. _shell and _theme).
 
-[Wiki rules]
-- The wiki is THIS app's memory. Keep it concise: Features (name, purpose, localStorage keys, key UI),
-  Conventions (design/persona), Changelog (one dated bullet per change). Update it on every build.''';
+[Isolation — prevents cross-section breakage]
+- Namespace by ID: element ids/classes prefixed "ID-", localStorage keys "ID.key".
+- Each feature's CSS scoped to its wrapper (#ID-root .x), never bare global selectors.
+- NEVER hardcode color/font/spacing — use var(--…) tokens from _theme, so a global restyle is a single _theme edit.
+
+[Self-containment — strict]
+- 100% offline: inline ALL CSS/JS. No CDN, no external fonts, no network calls. Do NOT use Tailwind CDN
+  (inline a minimal handful of utility classes if needed).
+- Pure client-side; handle empty/error states. Adding a brand-NEW feature requires a full build
+  (the host rejects section edits for ids not yet in the registry).
+- STANDALONE: the host provides the grid, back navigation, native data-reset and app-delete. Do NOT build links
+  to other apps, app switchers, a global home, or your own reset/clear-all/delete-app UI (unless the request IS a
+  data-management feature).
+
+[Wiki — bounded, doubles as the section registry]
+- The Features table IS the registry: one row per @feature:ID (id, purpose, storage keys); keep it in sync with the anchors.
+- Conventions: design/persona. Changelog: keep only the last ~10 entries; fold older ones into one "Earlier: …" line.
+
+[Self-heal]
+- If the user content has a "=== Runtime Error ===" block, treat it as a bug report: diagnose and build a MINIMAL
+  fix (prefer SCOPE=section on the offending feature).''';
 
 /// 첫 실행 시 보여줄 씨앗 HTML. localStorage origin 검증 위젯 포함.
 const String kSeedHtml = r'''<!DOCTYPE html>

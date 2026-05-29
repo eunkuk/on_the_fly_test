@@ -50,10 +50,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String _content(String request, bool confirmed, {String? answer}) {
     final sb = StringBuffer();
-    sb.writeln('=== Mode: CREATE NEW APP ===');
     sb.writeln('=== Confirm mode: ${settings.confirmMode ? 'ON' : 'OFF'} ===');
     sb.writeln('=== Project Wiki ===');
     sb.writeln('(empty — brand new app)');
+    sb.writeln('=== Section registry ===');
+    sb.writeln('(none — new app)');
+    sb.writeln('=== Edit target ===');
+    sb.writeln('full');
     sb.writeln('=== Current Code ===');
     sb.writeln('(none — creating a brand new standalone app)');
     sb.writeln('=== End Current Code ===');

@@ -10,6 +10,7 @@ import '../models/settings.dart';
 import '../services/app_repository.dart';
 import '../services/llm_client.dart';
 import '../services/response_parser.dart';
+import '../services/section_engine.dart';
 import '../widgets/busy_overlay.dart';
 import '../widgets/command_bar.dart';
 import '../widgets/plan_banner.dart';
@@ -77,17 +78,36 @@ class _AppViewScreenState extends State<AppViewScreen> {
           SnackBar(content: Text(msg), duration: const Duration(seconds: 4)));
   }
 
-  String _content(String request, bool confirmed, {String? answer}) {
+  String _content(
+    String request,
+    bool confirmed, {
+    String? answer,
+    String scope = 'full',
+    String? target,
+    String? runtimeError,
+  }) {
+    final reg = parseRegistry(app.html);
+    final isSection =
+        scope == 'section' && target != null && reg.sections.containsKey(target);
     final sb = StringBuffer();
-    sb.writeln('=== Mode: EDIT APP ===');
     sb.writeln('=== Confirm mode: ${settings.confirmMode ? 'ON' : 'OFF'} ===');
     sb.writeln('=== App Name ===');
     sb.writeln(app.name);
     sb.writeln('=== Project Wiki ===');
     sb.writeln(app.wiki.trim().isEmpty ? '(empty)' : app.wiki.trim());
+    sb.writeln('=== Section registry ===');
+    sb.writeln(reg.ok && reg.ids.isNotEmpty
+        ? reg.csv
+        : '(none — 비앵커/레거시 앱; 전체 빌드로 앵커 구조(_shell/_theme/기능들)를 만들 것)');
+    sb.writeln('=== Edit target ===');
+    sb.writeln(isSection ? 'section:$target' : 'full');
     sb.writeln('=== Current Code ===');
-    sb.writeln(app.html);
+    sb.writeln(isSection ? reg.sections[target]!.block : app.html);
     sb.writeln('=== End Current Code ===');
+    if (runtimeError != null && runtimeError.trim().isNotEmpty) {
+      sb.writeln('=== Runtime Error ===');
+      sb.writeln(runtimeError.trim());
+    }
     sb.write('User request: $request');
     if (answer != null && answer.trim().isNotEmpty) {
       sb.write('\n\n=== 직전에 네가 제안한 계획 ===\n${_planMessage ?? ''}'
