@@ -86,6 +86,8 @@ No markdown code fences anywhere. Do not quote or wrap sections.
 - Persistence: use localStorage for ALL user data (namespaced keys, e.g. "memo.items"); read & render on load.
 - This app is STANDALONE. The host already provides the home grid and a back button, so DO NOT build links,
   menus, tabs, or navigation to OTHER apps, app switchers, or a global home. Focus ONLY on this app's own feature.
+- The host ALSO provides native controls for data reset (초기화) and deleting the app. So do NOT build your own
+  "reset / 초기화 / clear all / delete app" buttons unless the user's request is specifically a data-management feature.
 - On EDIT: keep this app's existing features working; add alongside; never remove/break unless explicitly told.
 - Pure client-side; no server calls; no build-step frameworks; handle empty/error states.
 

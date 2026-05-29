@@ -225,6 +225,37 @@ class _AppViewScreenState extends State<AppViewScreen> {
     Navigator.pop(context);
   }
 
+  // 네이티브 데이터 초기화 — 이 앱의 샌드박스(localStorage)만 비운다.
+  // 사용자가 "초기화"를 LLM 명령으로 입력하면 오해되므로 호스트가 직접 처리한다.
+  Future<void> _resetData() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('데이터 초기화'),
+        content: const Text('이 앱의 저장 데이터(localStorage)를 모두 비웁니다.\n'
+            '코드는 그대로 유지됩니다. 계속할까요?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('취소')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('초기화')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await _web.runJavaScript(
+          'try{localStorage.clear();sessionStorage.clear();}catch(e){}');
+    } catch (_) {
+      // 무시 — 재로드로 사용자에게 결과 반영.
+    }
+    _load(); // 재로드로 빈 상태 반영
+    if (!mounted) return;
+    _snack('이 앱의 데이터를 초기화했습니다.');
+  }
+
   Future<void> _openWiki() async {
     await Navigator.push(
       context,
@@ -249,15 +280,39 @@ class _AppViewScreenState extends State<AppViewScreen> {
             onPressed: _openVersions,
             icon: const Icon(Icons.history),
           ),
-          IconButton(
-            tooltip: '위키 보기',
-            onPressed: _openWiki,
-            icon: const Icon(Icons.menu_book_outlined),
-          ),
-          IconButton(
-            tooltip: '앱 삭제',
-            onPressed: _delete,
-            icon: const Icon(Icons.delete_outline),
+          PopupMenuButton<String>(
+            tooltip: '더보기',
+            onSelected: (v) {
+              if (v == 'wiki') _openWiki();
+              if (v == 'reset') _resetData();
+              if (v == 'delete') _delete();
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'wiki',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.menu_book_outlined),
+                  title: Text('위키 보기'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'reset',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.cleaning_services_outlined),
+                  title: Text('데이터 초기화'),
+                ),
+              ),
+              PopupMenuItem(
+                value: 'delete',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.delete_outline),
+                  title: Text('앱 삭제'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
