@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:onthefly/constants.dart';
+import 'package:onthefly/models/settings.dart';
 import 'package:onthefly/services/secure_store.dart';
 import 'package:onthefly/services/settings_repository.dart';
 
@@ -97,5 +98,20 @@ void main() {
 
     expect(secure.stored, 'new-secret');
     expect(prefs.getString(kLegacyApiKeyPref), isNull);
+  });
+
+  test('maxTokens 미설정 시 공급자별 권장 최대 기본값 사용', () async {
+    SharedPreferences.setMockInitialValues({'cfg.provider': 'anthropic'});
+    final prefs = await SharedPreferences.getInstance();
+    final s = Settings.load(prefs);
+    expect(s.provider, Provider.anthropic);
+    expect(s.maxTokens, kProviders[Provider.anthropic]!.maxTokens);
+  });
+
+  test('기본(openai) maxTokens 는 공급자 권장 최대', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final s = Settings.load(prefs);
+    expect(s.maxTokens, kProviders[Provider.openai]!.maxTokens);
   });
 }

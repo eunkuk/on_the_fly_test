@@ -49,8 +49,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (p == null) return;
     setState(() {
       _provider = p;
-      // 공급자를 바꾸면 모델명을 해당 공급자 기본값으로 자동 설정.
+      // 공급자를 바꾸면 모델명과 최대 토큰을 해당 공급자 기본값으로 자동 설정.
       _model.text = kProviders[p]!.defaultModel;
+      _maxTokens.text = kProviders[p]!.maxTokens.toString();
     });
   }
 
@@ -77,7 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _provider = Provider.openai;
       _model.text = kProviders[Provider.openai]!.defaultModel;
       _temperature = 0.7;
-      _maxTokens.text = '8192';
+      _maxTokens.text = kProviders[Provider.openai]!.maxTokens.toString();
       _personaName = kDefaultPersonaName;
       _personaText.text = kPersonaPresets[kDefaultPersonaName]!;
       _harness.text = '';
@@ -97,7 +98,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           : _model.text.trim(),
       apiKey: _apiKey.text,
       temperature: _temperature,
-      maxTokens: int.tryParse(_maxTokens.text.trim()) ?? 8192,
+      maxTokens: int.tryParse(_maxTokens.text.trim()) ??
+          kProviders[_provider]!.maxTokens,
       // 텍스트가 비면 기본 페르소나(이름+내용)로 일관되게 되돌린다 ('커스텀' 라벨 불일치 방지).
       personaName: _personaText.text.trim().isEmpty
           ? kDefaultPersonaName
@@ -206,8 +208,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: const InputDecoration(
-              labelText: 'Max tokens',
-              helperText: '생성 HTML이 크므로 넉넉히 (예: 8192).',
+              labelText: '최대 토큰 (공급자별 자동)',
+              helperText: '공급자를 바꾸면 권장 최대값으로 자동 설정됩니다. 직접 조정 가능.',
               border: OutlineInputBorder(),
             ),
           ),

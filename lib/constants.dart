@@ -12,16 +12,21 @@ enum Provider { openai, anthropic, gemini, groq, nvidia }
 class ProviderInfo {
   final String label;
   final String defaultModel;
-  const ProviderInfo(this.label, this.defaultModel);
+
+  /// 공급자별 권장 최대 출력 토큰(편집 가능). "LLM 맛보기" 앱이라 생성이 잘리지
+  /// 않도록 넉넉히 — 다만 모델별 실제 상한을 넘지 않는 보수적 값.
+  final int maxTokens;
+
+  const ProviderInfo(this.label, this.defaultModel, this.maxTokens);
 }
 
-/// 기본 모델명은 자주 바뀐다 — 설정에서 교체 가능.
+/// 기본 모델명/토큰은 자주 바뀐다 — 설정에서 교체 가능.
 const Map<Provider, ProviderInfo> kProviders = {
-  Provider.openai: ProviderInfo('OpenAI', 'gpt-4o'),
-  Provider.anthropic: ProviderInfo('Anthropic', 'claude-sonnet-4-6'),
-  Provider.gemini: ProviderInfo('Gemini', 'gemini-2.5-flash'),
-  Provider.groq: ProviderInfo('Groq', 'llama-3.3-70b-versatile'),
-  Provider.nvidia: ProviderInfo('NVIDIA NIM', 'meta/llama-3.3-70b-instruct'),
+  Provider.openai: ProviderInfo('OpenAI', 'gpt-4o', 16384),
+  Provider.anthropic: ProviderInfo('Anthropic', 'claude-sonnet-4-6', 8192),
+  Provider.gemini: ProviderInfo('Gemini', 'gemini-2.5-flash', 8192),
+  Provider.groq: ProviderInfo('Groq', 'llama-3.3-70b-versatile', 8192),
+  Provider.nvidia: ProviderInfo('NVIDIA NIM', 'meta/llama-3.3-70b-instruct', 4096),
 };
 
 const String kDefaultPersonaName = '기본 (표준)';

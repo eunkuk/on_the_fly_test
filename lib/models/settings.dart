@@ -55,7 +55,7 @@ class Settings {
       model: p.getString(_kModel) ?? kProviders[provider]!.defaultModel,
       apiKey: '', // 키는 SettingsRepository 가 SecureStore 에서 주입
       temperature: p.getDouble(_kTemp) ?? 0.7,
-      maxTokens: p.getInt(_kMaxTokens) ?? 8192,
+      maxTokens: p.getInt(_kMaxTokens) ?? kProviders[provider]!.maxTokens,
       personaName: p.getString(_kPersonaName) ?? kDefaultPersonaName,
       personaText:
           p.getString(_kPersonaText) ?? kPersonaPresets[kDefaultPersonaName]!,
